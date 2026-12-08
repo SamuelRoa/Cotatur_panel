@@ -65,6 +65,11 @@ export function useRouteGeometries(routes) {
       const result = {}
       for (const route of targets) {
         if (cancelled) return
+        // Si la polilínea ya viene persistida desde BD (RUTA_GEO), no re-consultar OSRM.
+        if (route.persistida || route.path.length > 25) {
+          result[route.id] = route.path
+          continue
+        }
         const cacheKey = CACHE_PREFIX + waypointsKey(route.path)
         const cached = sessionStorage.getItem(cacheKey)
         if (cached) {
