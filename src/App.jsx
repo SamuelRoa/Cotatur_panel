@@ -86,6 +86,7 @@ function App() {
         connectSocket(token)
       }).catch(() => {
         localStorage.removeItem('auth_token')
+        localStorage.removeItem('auth_refresh')
         localStorage.removeItem('auth_user')
       })
     )
@@ -224,6 +225,13 @@ function App() {
   
   // Interactive Modal Notification State
   const [modalInfo, setModalInfo] = useState({ isOpen: false, title: '', message: '' })
+
+  // Recuperación de contraseña (envía el enlace al correo institucional)
+  const [forgotOpen, setForgotOpen] = useState(false)
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [forgotSending, setForgotSending] = useState(false)
+  const [forgotMsg, setForgotMsg] = useState('')
+  const [forgotError, setForgotError] = useState('')
   
   // PDF export state
   const [exportingPdf, setExportingPdf] = useState(false)
@@ -264,6 +272,37 @@ function App() {
 
   const closeModal = () => {
     setModalInfo({ isOpen: false, title: '', message: '' })
+  }
+
+  const abrirRecuperacion = () => {
+    setForgotEmail(username.trim().toLowerCase())
+    setForgotMsg('')
+    setForgotError('')
+    setForgotOpen(true)
+  }
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault()
+    setForgotError('')
+    setForgotMsg('')
+    const email = forgotEmail.trim().toLowerCase()
+    if (!email) {
+      setForgotError('Escribe el correo de tu cuenta institucional.')
+      return
+    }
+    setForgotSending(true)
+    try {
+      const { authService } = await import('./services/auth')
+      await authService.forgotPassword(email)
+      setForgotMsg(
+        'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña. Revisa también la carpeta de spam.'
+      )
+      setForgotEmail('')
+    } catch (err) {
+      setForgotError(err.message || 'No se pudo enviar la solicitud. Intenta de nuevo.')
+    } finally {
+      setForgotSending(false)
+    }
   }
 
   const handleReviewAction = async (id, newStatus) => {
@@ -678,10 +717,7 @@ function App() {
                     className="forgot-password-link"
                     onClick={(e) => {
                       e.preventDefault()
-                      triggerModal(
-                        'Recuperación de Clave',
-                        'Se ha enviado una solicitud para restablecer su clave. Por favor, póngase en contacto con el administrador o verifique su correo institucional.'
-                      )
+                      abrirRecuperacion()
                     }}
                   >
                     ¿Olvidó su clave?
@@ -945,6 +981,7 @@ function App() {
                   onClick={() => {
                     disconnectSocket()
                     localStorage.removeItem('auth_token')
+                    localStorage.removeItem('auth_refresh')
                     localStorage.removeItem('auth_user')
                     setUser(null)
                     setCurrentView('login')
@@ -1339,6 +1376,68 @@ function App() {
       </AnimatePresence>
 
 
+
+      {/* Recuperación de contraseña */}
+      <AnimatePresence>
+      {forgotOpen && (
+        <motion.div
+          key="forgot-password-modal"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="modal-overlay"
+          onClick={() => setForgotOpen(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">Recuperación de Clave</h3>
+              <button className="modal-close-btn" onClick={() => setForgotOpen(false)} aria-label="Cerrar">
+                &times;
+              </button>
+            </div>
+            <form onSubmit={handleForgotSubmit}>
+              <div className="modal-body">
+                <p style={{ marginBottom: '14px', fontWeight: '500' }}>
+                  Escribe el correo de tu cuenta. Si está registrado, recibirás un enlace
+                  válido por 1 hora para crear una nueva contraseña.
+                </p>
+                <div className="form-modal-group">
+                  <label htmlFor="forgot-email">Correo institucional *</label>
+                  <input
+                    id="forgot-email"
+                    type="email"
+                    className="form-modal-input"
+                    placeholder="usuario@cotatur.gob.ve"
+                    autoComplete="email"
+                    required
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                  />
+                </div>
+                {forgotError && (
+                  <p style={{ color: 'var(--color-error)', fontSize: '13px', fontWeight: '500' }}>
+                    {forgotError}
+                  </p>
+                )}
+                {forgotMsg && (
+                  <p style={{ color: 'var(--tone-green, #27ae60)', fontSize: '13px', fontWeight: '500' }}>
+                    {forgotMsg}
+                  </p>
+                )}
+              </div>
+              <div className="modal-footer" style={{ gap: '12px' }}>
+                <button type="submit" className="btn-modal-action approve" disabled={forgotSending}>
+                  {forgotSending ? 'Enviando…' : 'Enviar enlace'}
+                </button>
+                <button type="button" className="btn-modal-action cancel" onClick={() => setForgotOpen(false)}>
+                  Cerrar
+                </button>
+              </div>
+            </form>
+          </div>
+        </motion.div>
+      )}
+      </AnimatePresence>
 
       {/* Premium Notification Modal Overlay */}
       <AnimatePresence>
