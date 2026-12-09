@@ -4,6 +4,7 @@ import { geoService } from '../services/geo'
 import { useFeedback } from './feedbackContext.js'
 import { normalizeGeoName } from '../lib/geoNames.js'
 import { generarReportePdf, traerTodo, usuarioActual } from '../lib/reportes.js'
+import { getApiError } from '../lib/errors'
 import BtnReporte from './BtnReporte.jsx'
 import BusquedaSelect from './BusquedaSelect.jsx'
 import { IconCheck } from './Icons.jsx'
@@ -84,7 +85,7 @@ export default function DestinosCRUD({ regionId = null, regionName = 'Visión Na
       })
       toast.success('El reporte de destinos se generó y descargó correctamente.', { title: 'Reporte listo' })
     } catch (err) {
-      toast.error('No se pudo generar el reporte PDF. Detalle técnico: ' + (err.message || 'desconocido'), {
+      toast.error(getApiError(err, 'No se pudo generar el reporte PDF. Intenta de nuevo.'), {
         title: 'Descarga fallida',
       })
     } finally {
@@ -270,7 +271,7 @@ export default function DestinosCRUD({ regionId = null, regionName = 'Visión Na
       setShowForm(false)
       setEditing(null)
     } catch (err) {
-      const message = err.message || 'No se pudo guardar el destino. Intenta de nuevo.'
+      const message = getApiError(err, 'No se pudo guardar el destino. Intenta de nuevo.')
       toast.error(message)
     } finally {
       setSaving(false)
@@ -291,7 +292,7 @@ export default function DestinosCRUD({ regionId = null, regionName = 'Visión Na
       setDestinos(prev => prev.filter(d => d.id !== destino.id))
       toast.success(`El destino «${destino.name}» fue enviado a la papelera.`, { title: 'Destino eliminado' })
     } catch (err) {
-      toast.error('No se pudo eliminar el destino: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo eliminar el destino. Intenta de nuevo.'))
     }
   }
 
@@ -328,14 +329,14 @@ export default function DestinosCRUD({ regionId = null, regionName = 'Visión Na
       setNewMunError('')
       toast.success(`El municipio «${mun.MUNI_NOM}» fue creado y seleccionado.`, { title: 'Municipio agregado' })
     } catch (err) {
-      setNewMunError(err.message || 'No se pudo crear el municipio.')
+      setNewMunError(getApiError(err, 'No se pudo crear el municipio.'))
     } finally {
       setSavingMun(false)
     }
   }
 
   if (loading) {
-    return <div className="module-container"><p className="module-subtitle">Cargando destinos...</p></div>
+    return <div className="module-container"><div className="module-empty">Cargando destinos…</div></div>
   }
 
   return (
@@ -358,7 +359,14 @@ export default function DestinosCRUD({ regionId = null, regionName = 'Visión Na
 
       <div className="destinos-grid">
         {destinos.length === 0 ? (
-          <div className="module-subtitle" style={{ textAlign: 'center', padding: '40px 0' }}>No se encontraron destinos turísticos con los filtros actuales.</div>
+          <div className="module-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="40" height="40" aria-hidden="true" style={{ opacity: 0.35, marginBottom: 8 }}>
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <p style={{ margin: 0, fontWeight: 600 }}>No se encontraron destinos turísticos</p>
+            <p style={{ margin: '4px 0 0', fontSize: 13 }}>Prueba ajustando los filtros de búsqueda.</p>
+          </div>
         ) : (
           destinos.map(d => (
             <div key={d.id} className="card-modern" onClick={() => setDetail(d)}>

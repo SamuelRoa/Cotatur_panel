@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../services/api";
 import { connectionEvents, sessionEvents } from "../lib/connection";
 import { useFeedback } from "./feedbackContext.js";
+import { getApiError } from "../lib/errors";
 
 /**
  * Banner global de conectividad del panel.
@@ -60,7 +61,7 @@ export function ConnectionBanner() {
       await api.get("/health", { timeout: 8000 });
       connectionEvents.up();
     } catch (err) {
-      toast.error(err.message || "El servidor sigue sin responder.", {
+      toast.error(getApiError(err, "El servidor sigue sin responder."), {
         title: "Comprobación manual",
       });
       connectionEvents.down(navigator.onLine ? "server" : "net");

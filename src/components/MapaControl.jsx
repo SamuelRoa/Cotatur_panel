@@ -133,23 +133,44 @@ function ClusterLayer({ items }) {
   return null
 }
 
+// Escala absoluta de visitas/interacciones por coordenada para el mapa de calor:
+// evita que pocos eventos de prueba se pinten como "Muy alta" por escala relativa.
+function intensidadCalor(peso) {
+  const p = Math.max(Number(peso) || 0, 0)
+  if (p <= 0) return 0
+  if (p <= 10) return 0.30 + ((p - 1) / 9) * 0.18       // Baja: 1–10   -> 0.30..0.48
+  if (p <= 25) return 0.52 + ((p - 11) / 14) * 0.18     // Media: 11–25 -> 0.52..0.70
+  if (p <= 50) return 0.72 + ((p - 26) / 24) * 0.17     // Alta: 26–50  -> 0.72..0.89
+  return Math.min(1, 0.92 + ((p - 51) / 25) * 0.08)     // Muy alta: 51+ -> 0.92..1.00
+}
+
+const CALOR_NIVELES = [
+  { label: 'Baja (1–10)', light: '#0ea5e9', dark: '#8b5cf6' },
+  { label: 'Media (11–25)', light: '#eab308', dark: '#ec4899' },
+  { label: 'Alta (26–50)', light: '#f97316', dark: '#f97316' },
+  { label: 'Muy alta (51+)', light: '#dc2626', dark: '#fde047' },
+]
+
 function HeatLayer({ points, dark }) {
   const map = useMap()
   useEffect(() => {
     if (!points.length) return undefined
-    // Peso normalizado al máximo: los hotspots dominan el gradiente.
-    const maxPeso = Math.max(...points.map((p) => p[2]), 1)
-    const layer = L.heatLayer(points, {
-      radius: 30,
-      blur: 22,
-      maxZoom: 11,
-      minOpacity: 0.25,
-      max: maxPeso,
+    const normalizedPoints = points.map(([lat, lng, peso]) => [lat, lng, intensidadCalor(peso)])
+    const layer = L.heatLayer(normalizedPoints, {
+      radius: 36,
+      blur: 14,
+      maxZoom: 4,
+      minOpacity: 0.30,
+      max: 1,
       gradient: dark
-        ? { 0.2: '#7e22ce', 0.4: '#a855f7', 0.6: '#f37021', 0.8: '#fbbf24', 1: '#fef08a' }
-        : { 0.2: '#4ade80', 0.5: '#facc15', 0.75: '#f37021', 1: '#dc2626' },
+        ? { 0.30: '#8b5cf6', 0.52: '#ec4899', 0.74: '#f97316', 0.92: '#fde047', 1: '#fef08a' }
+        : { 0.30: '#0ea5e9', 0.52: '#eab308', 0.74: '#f97316', 0.92: '#dc2626', 1: '#991b1b' },
     })
     map.addLayer(layer)
+    if (layer._canvas) {
+      layer._canvas.style.zIndex = '450'
+      layer._canvas.style.pointerEvents = 'none'
+    }
     return () => map.removeLayer(layer)
   }, [map, points, dark])
   return null
@@ -642,12 +663,10 @@ export default function MapaControl({ regionId = null, regionName = 'Visión Nac
                 <option key={t.key} value={t.key}>{t.label}</option>
               ))}
             </select>
-            {['Baja', 'Media', 'Alta', 'Muy alta'].map((nivel, i) => (
-              <span key={nivel} className="mapa-legend-item">
-                <i style={{ background: dark
-                  ? ['#7e22ce', '#f37021', '#fbbf24', '#fef08a'][i]
-                  : ['#4ade80', '#facc15', '#f37021', '#dc2626'][i] }} />
-                {nivel}
+            {CALOR_NIVELES.map((nivel) => (
+              <span key={nivel.label} className="mapa-legend-item">
+                <i style={{ background: dark ? nivel.dark : nivel.light }} />
+                {nivel.label}
               </span>
             ))}
             <span className="mapa-updated">

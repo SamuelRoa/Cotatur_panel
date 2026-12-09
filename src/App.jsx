@@ -5,6 +5,7 @@ import cotaturLogo from './assets/cotatur_logo.png'
 import minturLogo from './assets/mintur_logo.png'
 import { ConnectionBanner } from './components/ConnectionBanner.jsx'
 import { generarReportePdf, usuarioActual } from './lib/reportes.js'
+import { getApiError } from './lib/errors'
 
 // El logo depende de las credenciales: COTATUR solo si el usuario entra con
 // una cuenta @cotatur.gob.ve; en cualquier otro caso se muestra MINTUR.
@@ -48,6 +49,7 @@ function App() {
   const [rememberMe, setRememberMe] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
+  const [loginLoading, setLoginLoading] = useState(false)
 
   // View State
   const [currentView, setCurrentView] = useState('login') // 'login' | 'dashboard'
@@ -251,6 +253,7 @@ function App() {
     }
 
     try {
+      setLoginLoading(true)
       const { authService } = await import('./services/auth')
       const res = await authService.login({ email: username.trim().toLowerCase(), password })
       localStorage.setItem('auth_token', res.data.accessToken)
@@ -262,7 +265,9 @@ function App() {
       setPassword('')
       connectSocket(res.data.accessToken)
     } catch (err) {
-      setErrorMsg(err.message || 'Credenciales incorrectas')
+      setErrorMsg(getApiError(err, 'No se pudo iniciar sesión. Verifica tus credenciales e intenta de nuevo.'))
+    } finally {
+      setLoginLoading(false)
     }
   }
 
@@ -299,7 +304,7 @@ function App() {
       )
       setForgotEmail('')
     } catch (err) {
-      setForgotError(err.message || 'No se pudo enviar la solicitud. Intenta de nuevo.')
+      setForgotError(getApiError(err, 'No se pudo enviar la solicitud. Intenta de nuevo.'))
     } finally {
       setForgotSending(false)
     }
@@ -324,7 +329,7 @@ function App() {
         })
       }
     } catch (err) {
-      toast.error(err.message || 'No se pudo actualizar el estado del prestador. Intenta de nuevo.')
+      toast.error(getApiError(err, 'No se pudo actualizar el estado del prestador. Intenta de nuevo.'))
     }
   }
 
@@ -372,7 +377,7 @@ function App() {
         title: 'Registro exitoso',
       })
     } catch (err) {
-      toast.error(err.message || 'No se pudo registrar el prestador. Verifica los datos e intenta de nuevo.')
+      toast.error(getApiError(err, 'No se pudo registrar el prestador. Verifica los datos e intenta de nuevo.'))
       return
     }
     try {
@@ -471,7 +476,7 @@ function App() {
       })
       toast.success('El reporte se generó y descargó correctamente.', { title: 'Reporte listo' })
     } catch (err) {
-      toast.error('No se pudo generar el reporte PDF. Detalle técnico: ' + (err.message || 'desconocido'), {
+      toast.error(getApiError(err, 'No se pudo generar el reporte PDF. Intenta de nuevo.'), {
         title: 'Descarga fallida',
       })
     } finally {
@@ -508,7 +513,7 @@ function App() {
         title: 'Prestador registrado',
       })
     } catch (err) {
-      toast.error(err.message || 'No se pudo registrar el prestador. Verifica los datos e intenta de nuevo.')
+      toast.error(getApiError(err, 'No se pudo registrar el prestador. Verifica los datos e intenta de nuevo.'))
     }
   }
 
@@ -650,6 +655,7 @@ function App() {
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       autoComplete="username"
+                      aria-invalid={errorMsg ? true : undefined}
                     />
                   </div>
                 </div>
@@ -672,6 +678,7 @@ function App() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       autoComplete="current-password"
+                      aria-invalid={errorMsg ? true : undefined}
                     />
                     <button
                       type="button"
@@ -696,8 +703,40 @@ function App() {
 
                 {/* Error Message */}
                 {errorMsg && (
-                  <div style={{ color: 'var(--color-error)', fontSize: '13px', textAlign: 'left', fontWeight: '500' }}>
-                    {errorMsg}
+                  <div
+                    role="alert"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '8px',
+                      padding: '9px 11px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(186, 26, 26, 0.35)',
+                      background: 'rgba(186, 26, 26, 0.09)',
+                      color: 'var(--color-error)',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      lineHeight: 1.45,
+                      textAlign: 'left',
+                    }}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      width="15"
+                      height="15"
+                      aria-hidden="true"
+                      style={{ flexShrink: 0, marginTop: '2px' }}
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="8" x2="12" y2="12" />
+                      <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    <span>{errorMsg}</span>
                   </div>
                 )}
 
@@ -725,8 +764,13 @@ function App() {
                 </div>
 
                 {/* Submit button */}
-                <button type="submit" className="btn-submit">
-                  Iniciar Sesión
+                <button
+                  type="submit"
+                  className="btn-submit"
+                  disabled={loginLoading}
+                  style={loginLoading ? { opacity: 0.72, cursor: 'wait' } : undefined}
+                >
+                  {loginLoading ? 'Verificando…' : 'Iniciar Sesión'}
                   <span className="btn-icon-right">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
@@ -1149,7 +1193,7 @@ function App() {
                           </div>
                         </div></div>
                         <div className="table-responsive"><table className="dashboard-table"><thead><tr><th className="table-th">Nombre del Comercio</th><th className="table-th">RIF</th><th className="table-th">Fecha</th><th className="table-th">Estado</th><th className="table-th">Acciones</th></tr></thead><tbody>
-                          {tableLoading ? (<tr><td colSpan="5" className="table-td" style={{textAlign:'center',color:'var(--color-text-light)'}}>Cargando...</td></tr>) : tableMerchants.length === 0 ? (<tr><td colSpan="5" className="table-td" style={{textAlign:'center',color:'var(--color-text-light)'}}>No se encontraron registros.</td></tr>) : (
+                          {tableLoading ? (<tr><td colSpan="5" className="table-td" style={{textAlign:'center',color:'var(--color-text-light)'}}>Cargando registros…</td></tr>) : tableMerchants.length === 0 ? (<tr><td colSpan="5" className="table-td" style={{textAlign:'center',color:'var(--color-text-light)'}}>No se encontraron registros. Prueba ajustando los filtros.</td></tr>) : (
                             tableMerchants.map((merchant) => (
                               <tr key={merchant.id}>
                                 <td className="table-td"><div className="merchant-info-block"><div className="merchant-avatar-thumb"><CategoryIcon category={merchant.category} size={19} /></div><div className="merchant-text-block"><h5 className="merchant-title-name">{merchant.name}</h5><span className="merchant-subtitle-category">{catLabels[merchant.category] || merchant.category}</span></div></div></td>
@@ -1415,14 +1459,53 @@ function App() {
                   />
                 </div>
                 {forgotError && (
-                  <p style={{ color: 'var(--color-error)', fontSize: '13px', fontWeight: '500' }}>
-                    {forgotError}
-                  </p>
+                  <div
+                    role="alert"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '8px',
+                      padding: '9px 11px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(186, 26, 26, 0.35)',
+                      background: 'rgba(186, 26, 26, 0.09)',
+                      color: 'var(--color-error)',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }}>
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="8" x2="12" y2="12" />
+                      <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    <span>{forgotError}</span>
+                  </div>
                 )}
                 {forgotMsg && (
-                  <p style={{ color: 'var(--tone-green, #27ae60)', fontSize: '13px', fontWeight: '500' }}>
-                    {forgotMsg}
-                  </p>
+                  <div
+                    role="status"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '8px',
+                      padding: '9px 11px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(39, 174, 96, 0.35)',
+                      background: 'rgba(39, 174, 96, 0.1)',
+                      color: 'var(--tone-green, #27ae60)',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }}>
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                      <polyline points="22 4 12 14.01 9 11.01 12 14" />
+                    </svg>
+                    <span>{forgotMsg}</span>
+                  </div>
                 )}
               </div>
               <div className="modal-footer" style={{ gap: '12px' }}>

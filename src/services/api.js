@@ -1,5 +1,6 @@
 import axios from "axios";
 import { connectionEvents, sessionEvents, shouldNotify } from "../lib/connection";
+import { getApiError } from "../lib/errors";
 
 const baseURL =
   import.meta.env.MODE === "production"
@@ -59,7 +60,10 @@ function friendlyError(error) {
   if (!error.response || error.code === "ERR_NETWORK") {
     return "No se pudo conectar con el servidor. Verifica tu conexión e intenta de nuevo.";
   }
-  return error.message || "Error inesperado. Intenta de nuevo.";
+  // Hay respuesta del backend: se traduce con la capa compartida (mensaje del
+  // servidor, falla de validación o código HTTP). Nunca se expone el texto
+  // interno de axios ni un JSON en crudo.
+  return getApiError(error);
 }
 
 api.interceptors.response.use(
@@ -97,7 +101,7 @@ api.interceptors.response.use(
       connectionEvents.down(navigator.onLine ? "server" : "net");
     }
 
-    const message = error.response?.data?.message || friendlyError(error);
+    const message = friendlyError(error);
     return Promise.reject(new Error(message));
   },
 );

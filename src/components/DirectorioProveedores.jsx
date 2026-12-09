@@ -5,6 +5,7 @@ import { CategoryIcon } from './Icons.jsx'
 import { useFeedback } from './feedbackContext.js'
 import { generarReportePdf, traerTodo, usuarioActual } from '../lib/reportes.js'
 import BtnReporte from './BtnReporte.jsx'
+import { getApiError } from '../lib/errors'
 
 export default function DirectorioProveedores({ regionId = null, regionName = 'Visión Nacional' }) {
   const { toast } = useFeedback()
@@ -65,7 +66,7 @@ export default function DirectorioProveedores({ regionId = null, regionName = 'V
       })
       toast.success('El reporte de prestadores se generó y descargó correctamente.', { title: 'Reporte listo' })
     } catch (err) {
-      toast.error('No se pudo generar el reporte PDF. Detalle técnico: ' + (err.message || 'desconocido'), {
+      toast.error(getApiError(err, 'No se pudo generar el reporte PDF. Intenta de nuevo.'), {
         title: 'Descarga fallida',
       })
     } finally {
@@ -129,7 +130,7 @@ export default function DirectorioProveedores({ regionId = null, regionName = 'V
   const getRegionName = (rId) => regions.find(r => r.REGI_COD === rId)?.REGI_NOM || ''
 
   if (loading) {
-    return <div className="module-container"><p className="module-subtitle">Cargando prestadores...</p></div>
+    return <div className="module-container"><div className="module-empty">Cargando prestadores…</div></div>
   }
 
   return (
@@ -156,7 +157,14 @@ export default function DirectorioProveedores({ regionId = null, regionName = 'V
       </div>
 
       {providers.length === 0 ? (
-        <div className="module-subtitle" style={{ textAlign: 'center', padding: '40px 0' }}>No se encontraron prestadores con los filtros actuales.</div>
+        <div className="module-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="40" height="40" aria-hidden="true" style={{ opacity: 0.35, marginBottom: 8 }}>
+            <path d="M3 21h18M5 21V7l7-4 7 4v14" />
+            <path d="M9 21v-6h6v6" />
+          </svg>
+          <p style={{ margin: 0, fontWeight: 600 }}>No se encontraron prestadores</p>
+          <p style={{ margin: '4px 0 0', fontSize: 13 }}>Prueba ajustando los filtros de búsqueda.</p>
+        </div>
       ) : (<>
         <div className="providers-grid">
           {providers.map(p => (

@@ -5,6 +5,7 @@ import { prestadorPaso1Schema, prestadorPaso2Schema, zodErrors } from '../schema
 import { IconArrowLeft, IconArrowRight, IconCheck } from './Icons.jsx'
 import { useFeedback } from './feedbackContext.js'
 import { normalizeGeoName } from '../lib/geoNames.js'
+import { getApiError } from '../lib/errors'
 
 // Respaldo si la API no responde; coincide con la semilla de tm_tipr.
 const CATEGORIES_FALLBACK = [
@@ -201,7 +202,7 @@ export default function ValidationWizard({ isOpen, onClose, onSubmit, regionId: 
       setNewMunError('')
       toast.success(`El municipio «${mun.MUNI_NOM}» fue creado y seleccionado.`, { title: 'Municipio agregado' })
     } catch (err) {
-      setNewMunError(err.message || 'No se pudo crear el municipio.')
+      setNewMunError(getApiError(err, 'No se pudo crear el municipio.'))
     }
   }
 

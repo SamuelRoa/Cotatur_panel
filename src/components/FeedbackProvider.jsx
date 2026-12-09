@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { FeedbackContext } from './feedbackContext.js'
+import { getApiError } from '../lib/errors'
 import './feedback.css'
 
 let nextId = 0
@@ -54,13 +55,16 @@ export function FeedbackProvider({ children }) {
   const push = useCallback((type, message, options = {}) => {
     const id = ++nextId
     const duration = options.duration ?? (type === 'error' ? 7000 : 4500)
+    // Red de seguridad: un error nunca llega como código, JSON o texto
+    // técnico de JavaScript a la pantalla.
+    const safeMessage = type === 'error' ? getApiError(message) : message
     setToasts((prev) => [
       ...prev,
       {
         id,
         type,
         title: options.title ?? DEFAULT_TITLES[type],
-        message,
+        message: safeMessage,
         duration,
       },
     ])

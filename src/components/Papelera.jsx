@@ -7,6 +7,7 @@ import { eventosService } from '../services/eventos'
 import { opinionesService } from '../services/opiniones'
 import { contenidoService } from '../services/contenido'
 import { usuariosService } from '../services/usuarios'
+import { getApiError } from '../lib/errors'
 
 const formatFecha = (valor) => {
   if (!valor) return '—'
@@ -136,7 +137,7 @@ export default function Papelera({ regionName }) {
     } catch (err) {
       setItems([])
       setMeta({ total: 0, page: 1, totalPages: 1 })
-      toast.error('No se pudo cargar la papelera: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo cargar la papelera. Intenta de nuevo.'))
     } finally {
       setLoading(false)
     }
@@ -158,7 +159,7 @@ export default function Papelera({ regionName }) {
       toast.success(`«${tab.titulo(item)}» fue restaurado correctamente.`, { title: 'Registro restaurado' })
       await cargar()
     } catch (err) {
-      toast.error('No se pudo restaurar el registro: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo restaurar el registro. Intenta de nuevo.'))
     } finally {
       setBusyId(null)
     }
@@ -184,7 +185,7 @@ export default function Papelera({ regionName }) {
         await cargar()
       }
     } catch (err) {
-      toast.error('No se pudo eliminar el registro: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo eliminar el registro. Intenta de nuevo.'))
     } finally {
       setBusyId(null)
     }
@@ -217,7 +218,7 @@ export default function Papelera({ regionName }) {
         </div>
 
         {loading ? (
-          <p className="module-subtitle">Cargando registros eliminados...</p>
+          <div className="module-empty">Cargando registros eliminados…</div>
         ) : items.length === 0 ? (
           <div className="empty-state">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="48" height="48" style={{ opacity: 0.3, marginBottom: 12 }}>

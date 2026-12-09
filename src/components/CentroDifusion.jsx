@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { contenidoService } from '../services/contenido'
 import { useFeedback } from './feedbackContext.js'
+import { getApiError } from '../lib/errors'
 
 const typeLabels = { noticia: 'Noticia', comunicado: 'Comunicado', ficha: 'Ficha de Destino' }
 
@@ -81,7 +82,7 @@ export default function CentroDifusion({ regionId = null, regionName = 'Visión 
       setShowForm(false)
       setEditing(null)
     } catch (err) {
-      toast.error('No se pudo guardar la publicación: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo guardar la publicación. Intenta de nuevo.'))
     }
   }
 
@@ -99,12 +100,12 @@ export default function CentroDifusion({ regionId = null, regionName = 'Visión 
       setPosts(prev => prev.filter(p => p.id !== post.id))
       toast.success(`La publicación «${post.titulo}» fue enviada a la papelera.`, { title: 'Publicación eliminada' })
     } catch (err) {
-      toast.error('No se pudo eliminar la publicación: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo eliminar la publicación. Intenta de nuevo.'))
     }
   }
 
   if (loading) {
-    return <div className="module-container"><p className="module-subtitle">Cargando contenido...</p></div>
+    return <div className="module-container"><div className="module-empty">Cargando contenido…</div></div>
   }
 
   return (
@@ -128,7 +129,14 @@ export default function CentroDifusion({ regionId = null, regionName = 'Visión 
 
       <div className="post-list">
         {posts.length === 0 ? (
-          <div className="module-subtitle" style={{ textAlign: 'center', padding: '40px 0' }}>No se encontraron publicaciones con los filtros actuales.</div>
+          <div className="module-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="40" height="40" aria-hidden="true" style={{ opacity: 0.35, marginBottom: 8 }}>
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+              <polyline points="22,6 12,13 2,6" />
+            </svg>
+            <p style={{ margin: 0, fontWeight: 600 }}>No se encontraron publicaciones</p>
+            <p style={{ margin: '4px 0 0', fontSize: 13 }}>Prueba ajustando los filtros de búsqueda.</p>
+          </div>
         ) : (
           posts.map(p => (
             <div key={p.id} className="post-card" onClick={() => setDetail(p)}>

@@ -5,6 +5,7 @@ import { geoService } from '../services/geo'
 import { routingService } from '../services/routing'
 import { useFeedback } from './feedbackContext.js'
 import { generarReportePdf, traerTodo, usuarioActual } from '../lib/reportes.js'
+import { getApiError } from '../lib/errors'
 import BtnReporte from './BtnReporte.jsx'
 import BusquedaSelect from './BusquedaSelect.jsx'
 import RouteMapEditor from './RouteMapEditor.jsx'
@@ -79,7 +80,7 @@ export default function RouteDesigner({ regionId = null, regionName = 'Visión N
       })
       toast.success('El reporte de rutas se generó y descargó correctamente.', { title: 'Reporte listo' })
     } catch (err) {
-      toast.error('No se pudo generar el reporte PDF. Detalle técnico: ' + (err.message || 'desconocido'), {
+      toast.error(getApiError(err, 'No se pudo generar el reporte PDF. Intenta de nuevo.'), {
         title: 'Descarga fallida',
       })
     } finally {
@@ -293,7 +294,7 @@ export default function RouteDesigner({ regionId = null, regionName = 'Visión N
         { title: 'Ruta trazada' },
       )
     } catch (err) {
-      toast.error('No se pudo trazar la ruta: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo trazar la ruta. Intenta de nuevo.'))
     } finally {
       setTrazando(false)
     }
@@ -360,7 +361,7 @@ export default function RouteDesigner({ regionId = null, regionName = 'Visión N
       setShowForm(false)
       setEditing(null)
     } catch (err) {
-      toast.error('No se pudo guardar la ruta: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo guardar la ruta. Intenta de nuevo.'))
     } finally {
       setSaving(false)
     }
@@ -409,7 +410,7 @@ export default function RouteDesigner({ regionId = null, regionName = 'Visión N
       setShowNewDest(false)
       loadData() // refresca la lista de destinos disponibles
     } catch (err) {
-      toast.error('No se pudo crear el destino: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo crear el destino. Intenta de nuevo.'))
     } finally {
       setSavingDest(false)
     }
@@ -429,7 +430,7 @@ export default function RouteDesigner({ regionId = null, regionName = 'Visión N
       setRoutes(prev => prev.filter(r => r.id !== route.id))
       toast.success(`La ruta «${route.name}» fue enviada a la papelera.`, { title: 'Ruta eliminada' })
     } catch (err) {
-      toast.error('No se pudo eliminar la ruta: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo eliminar la ruta. Intenta de nuevo.'))
     }
   }
 
@@ -449,7 +450,7 @@ export default function RouteDesigner({ regionId = null, regionName = 'Visión N
   })
 
   if (loading) {
-    return <div className="module-container"><p className="module-subtitle">Cargando rutas...</p></div>
+    return <div className="module-container"><div className="module-empty">Cargando rutas turísticas…</div></div>
   }
 
   return (
@@ -471,7 +472,15 @@ export default function RouteDesigner({ regionId = null, regionName = 'Visión N
 
       <div className="routes-list">
         {routes.length === 0 ? (
-          <div className="module-subtitle" style={{ textAlign: 'center', padding: '40px 0' }}>No se encontraron rutas turísticas con los filtros actuales.</div>
+          <div className="module-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="40" height="40" aria-hidden="true" style={{ opacity: 0.35, marginBottom: 8 }}>
+              <circle cx="6" cy="19" r="3" />
+              <circle cx="18" cy="5" r="3" />
+              <path d="M9 19h5a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h5" />
+            </svg>
+            <p style={{ margin: 0, fontWeight: 600 }}>No se encontraron rutas turísticas</p>
+            <p style={{ margin: '4px 0 0', fontSize: 13 }}>Prueba ajustando los filtros de búsqueda.</p>
+          </div>
         ) : (
           routes.map(r => (
             <div key={r.id} className="card-modern" onClick={() => setDetail(r)}>

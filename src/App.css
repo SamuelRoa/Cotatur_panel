@@ -1029,11 +1029,18 @@
   font-weight: 600;
   cursor: pointer;
   box-shadow: var(--shadow-button);
-  transition: background-color var(--transition-fast);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .btn-export:hover {
   background-color: var(--color-primary-solid-hover);
+  box-shadow: var(--shadow-button-hover);
+}
+
+.btn-export:active {
+  transform: scale(0.98);
+  box-shadow: var(--shadow-button);
 }
 
 .btn-export svg {
@@ -1169,11 +1176,12 @@
   display: flex;
   flex-direction: column;
   animation: fadeInUp 0.5s ease-out 0.3s both;
-  transition: box-shadow var(--transition-normal);
+  transition: box-shadow var(--transition-normal), border-color var(--transition-normal);
 }
 
 .table-section:hover {
   box-shadow: var(--shadow-premium);
+  border-color: rgba(var(--color-primary-rgb), 0.16);
 }
 
 .table-section-header {
@@ -1246,8 +1254,9 @@
   color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  border-bottom: 1px solid rgba(76, 140, 36, 0.06);
-  background-color: #fafbfc;
+  /* Separación más marcada respecto a la primera fila + neutro frío-verdoso */
+  border-bottom: 1px solid rgba(76, 140, 36, 0.14);
+  background-color: #f6f8f6;
 }
 
 .table-td {
@@ -1258,12 +1267,17 @@
   transition: background-color var(--transition-fast);
 }
 
+/* Última fila: sin doble línea al cierre de la tabla */
+.dashboard-table tbody tr:last-child .table-td {
+  border-bottom: none;
+}
+
 .dashboard-table tbody tr {
   transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .dashboard-table tbody tr:hover {
-  background-color: rgba(76, 140, 36, 0.02);
+  background-color: rgba(var(--color-primary-rgb), 0.045);
 }
 
 .dashboard-table tbody tr:active {
@@ -1395,7 +1409,7 @@
 .btn-page-num {
   background-color: var(--color-white);
   border: 1px solid var(--color-input-border);
-  border-radius: 6px;
+  border-radius: 8px;
   min-width: 32px;
   height: 32px;
   display: flex;
@@ -1412,6 +1426,7 @@
 .btn-page-num:hover {
   border-color: var(--color-primary);
   color: var(--color-primary);
+  background-color: rgba(var(--color-primary-rgb), 0.06);
 }
 
 .btn-page-num.active {
@@ -1425,7 +1440,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: #fafbfc;
+  background-color: #f6f8f6;
 }
 
 .pagination-info {
@@ -1442,7 +1457,7 @@
 .btn-page-arrow {
   background-color: var(--color-white);
   border: 1px solid var(--color-input-border);
-  border-radius: 6px;
+  border-radius: 8px;
   width: 32px;
   height: 32px;
   display: flex;
@@ -1456,6 +1471,7 @@
 .btn-page-arrow:hover:not(:disabled) {
   border-color: var(--color-primary);
   color: var(--color-primary);
+  background-color: rgba(var(--color-primary-rgb), 0.06);
 }
 
 .btn-page-arrow:disabled {
@@ -1485,6 +1501,12 @@
   padding: 20px;
   overflow-y: auto;
   box-sizing: border-box;
+  /* Entrada suave del fondo (keyframes propios y mínimos) */
+  animation: modal-overlay-in 0.18s ease-out;
+}
+
+@keyframes modal-overlay-in {
+  from { opacity: 0; }
 }
 
 .modal-content {
@@ -1501,7 +1523,7 @@
   overflow: hidden;
   position: relative;
   box-sizing: border-box;
-  animation: scaleIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+  animation: scaleIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .modal-content form {
@@ -1615,10 +1637,20 @@
   font-size: 14px;
   outline: none;
   font-family: var(--font-sans);
+  background-color: var(--color-card-bg);
+  color: var(--color-text-main);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
+/* Foco consistente: borde primario + anillo tenue del mismo tono */
 .form-modal-input:focus, .form-modal-select:focus {
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.16);
+}
+
+.form-modal-input::placeholder,
+.form-modal-select::placeholder {
+  color: var(--color-text-light);
 }
 
 /* BusquedaSelect — combobox con búsqueda y lista desplazable */
@@ -1712,11 +1744,18 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity var(--transition-fast);
+  box-shadow: var(--shadow-button);
+  transition: opacity var(--transition-fast), box-shadow var(--transition-fast),
+    transform var(--transition-fast), background-color var(--transition-fast);
 }
 
 .btn-modal-action:hover {
   opacity: 0.9;
+  box-shadow: var(--shadow-button-hover);
+}
+
+.btn-modal-action:active {
+  transform: scale(0.98);
 }
 
 .btn-modal-action.approve {
@@ -1732,6 +1771,11 @@
 .btn-modal-action.cancel {
   background-color: #e9ecef;
   color: var(--color-text-main);
+}
+
+/* Hover neutro que funciona en ambos temas (no depende de color de fondo) */
+.btn-modal-action.cancel:hover {
+  filter: brightness(0.96);
 }
 
 /* Tablet & Mobile responsive for dashboard */
@@ -1883,11 +1927,18 @@
   min-width: 200px;
   outline: none;
   font-family: var(--font-sans);
-  transition: background-color var(--transition-fast);
+  color: var(--color-text-main);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
+.module-search::placeholder {
+  color: var(--color-text-light);
+}
+
+/* Foco visible: el campo no tiene borde, así que se marca con un anillo */
 .module-search:focus {
   background-color: #e9ecef;
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.16);
 }
 
 .module-filter-select {
@@ -1898,11 +1949,14 @@
   font-family: var(--font-sans);
   outline: none;
   background-color: var(--color-white);
+  color: var(--color-text-main);
   cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .module-filter-select:focus {
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.16);
 }
 
 .btn-module-primary {
@@ -1915,12 +1969,45 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast),
+    transform var(--transition-fast);
   box-shadow: var(--shadow-button);
 }
 
 .btn-module-primary:hover {
   background-color: var(--color-primary-solid-hover);
+  box-shadow: var(--shadow-button-hover);
+}
+
+.btn-module-primary:active {
+  transform: scale(0.98);
+  box-shadow: var(--shadow-button);
+}
+
+/* Variante secundaria: contorno suave sobre superficie clara/oscura. */
+.btn-module-secondary {
+  background-color: transparent;
+  color: var(--color-primary);
+  border: 1px solid rgba(76, 140, 36, 0.35);
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.btn-module-secondary:hover {
+  background-color: rgba(var(--color-primary-rgb), 0.12);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-module-secondary:active {
+  transform: scale(0.98);
 }
 
 .btn-sm {
@@ -1952,6 +2039,7 @@
   padding: 8px 14px;
   font-size: 12.5px;
   color: var(--color-text-muted);
+  box-shadow: var(--shadow-sm);
 }
 
 .form-row {
@@ -1972,11 +2060,14 @@
   font-family: var(--font-sans);
   outline: none;
   resize: vertical;
-  transition: border-color var(--transition-fast);
+  background-color: var(--color-card-bg);
+  color: var(--color-text-main);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .form-modal-textarea:focus {
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.16);
 }
 
 .modal-form-lg {
@@ -2021,7 +2112,7 @@
 .btn-icon-sm {
   background: none;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 8px;
   width: 32px;
   height: 32px;
   display: inline-flex;
@@ -2698,6 +2789,7 @@
   border: 1px solid rgba(76, 140, 36, 0.06);
   border-radius: 12px;
   padding: 18px 20px;
+  box-shadow: var(--shadow-md);
   animation: fadeInUp 0.4s ease-out forwards;
   opacity: 0;
   transition: transform var(--transition-normal), box-shadow var(--transition-normal);
@@ -2807,6 +2899,15 @@
   border: 1px solid rgba(76, 140, 36, 0.06);
   border-radius: 12px;
   padding: 16px 20px;
+  box-shadow: var(--shadow-md);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal),
+    border-color var(--transition-normal);
+}
+
+.rating-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--color-primary-rgb), 0.28);
+  box-shadow: var(--shadow-premium);
 }
 
 .rating-card-top {
@@ -2965,6 +3066,15 @@
   border-radius: 12px;
   padding: 20px;
   text-align: center;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal),
+    border-color var(--transition-normal);
+}
+
+.role-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--color-primary-rgb), 0.28);
+  box-shadow: var(--shadow-premium);
 }
 
 .role-card-icon {
@@ -3000,25 +3110,147 @@
   line-height: 1.5;
 }
 
+/* --- Catálogo geográfico (Configuración → Catálogos Geográficos) --------- */
+
+.catalog-header {
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.catalog-header p {
+  margin: 0;
+}
+
+.catalog-header strong {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.catalog-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(300px, 100%);
+}
+
+.catalog-search svg {
+  position: absolute;
+  left: 11px;
+  color: var(--color-text-light);
+  pointer-events: none;
+}
+
+.catalog-search-input {
+  width: 100%;
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  background: var(--color-white);
+  color: var(--color-text-main);
+  padding: 9px 34px 9px 34px;
+  font-size: 13.5px;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.catalog-search-input::placeholder {
+  color: var(--color-text-light);
+}
+
+.catalog-search-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(76, 140, 36, 0.14);
+}
+
+.catalog-search-clear {
+  position: absolute;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.catalog-search-clear:hover {
+  background: rgba(229, 35, 32, 0.12);
+  color: var(--tone-red, #b02828);
+}
+
+.catalog-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-white);
+  border: 1px dashed var(--color-input-border);
+  border-radius: 12px;
+}
+
+.catalog-empty p {
+  margin: 0;
+  font-size: 14px;
+}
+
 .municipios-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 16px;
-  margin-top: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+  align-items: start;
 }
 
 .municipio-card {
-  background-color: #f8faf9;
-  border: 1px solid rgba(76, 140, 36, 0.06);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-soft);
   border-radius: 12px;
   padding: 16px;
+  box-shadow: var(--shadow-md);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.municipio-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--color-primary-rgb), 0.28);
+  box-shadow: var(--shadow-premium);
+}
+
+.municipio-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .municipio-name {
-  font-size: 15px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--color-text-main);
+  margin: 0;
+}
+
+.municipio-count {
+  flex-shrink: 0;
+  font-size: 11px;
   font-weight: 700;
   color: var(--color-primary);
-  margin: 0 0 10px;
+  background: rgba(76, 140, 36, 0.12);
+  border: 1px solid rgba(76, 140, 36, 0.2);
+  padding: 2px 9px;
+  border-radius: 999px;
 }
 
 .parroquias-list {
@@ -3028,13 +3260,41 @@
 }
 
 .parroquia-tag {
-  font-size: 11px;
-  background-color: var(--color-white);
-  border: 1px solid var(--color-input-border);
+  font-size: 11.5px;
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-soft);
   color: var(--color-text-muted);
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 4px 9px;
+  border-radius: 6px;
   font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.parroquia-tag:hover {
+  background-color: rgba(76, 140, 36, 0.12);
+  border-color: rgba(76, 140, 36, 0.3);
+  color: var(--color-primary);
+}
+
+.municipio-toggle {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 10px;
+  border: none;
+  border-top: 1px solid var(--color-border-soft);
+  background: none;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  text-align: center;
+  cursor: pointer;
+  border-radius: 0 0 8px 8px;
+}
+
+.municipio-toggle:hover {
+  background: rgba(76, 140, 36, 0.08);
 }
 
 /* ==========================================================================
@@ -3066,6 +3326,7 @@
 .chart-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-premium);
+  border-color: rgba(var(--color-primary-rgb), 0.16);
 }
 
 .chart-card-full {

@@ -142,6 +142,9 @@ body {
    de marca sea siempre el acento y no el fondo. 4 niveles + texto + bordes. */
 [data-theme="dark"] {
   --color-primary: #7CC74F;
+  /* Misma canalización RGB que el primario del tema oscuro: permite tintes
+     rgba(var(--color-primary-rgb), x) coherentes en foco/hover sin hardcodear. */
+  --color-primary-rgb: 124, 199, 79;
   --color-primary-light: #9BD671;
   --color-primary-lighter: #B5E08E;
   --color-primary-hover: #9BD671;
@@ -230,10 +233,8 @@ body {
   font-family: var(--font-display);
   letter-spacing: -0.015em;
 }
-:where(a, button, input, select, textarea):focus-visible {
-  outline: 2px solid var(--color-input-focus);
-  outline-offset: 2px;
-}
+
+/* Scrollbar fino y elegante — WebKit (ambos temas) + Firefox */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -242,12 +243,21 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  /* Neutro con tinte verde institucional (antes gris azulado genérico) */
+  background: #c6d0c4;
   border-radius: 4px;
   transition: background var(--transition-fast);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #a7b3a5;
+}
+/* Firefox: mismo grosor y color que WebKit */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #c6d0c4 transparent;
+}
+[data-theme="dark"] {
+  scrollbar-color: #38422f rgba(255, 255, 255, 0.03);
 }
 [data-theme="dark"] ::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.03);
@@ -272,11 +282,12 @@ body {
    Refinamiento transversal de UI (ambos temas)
    ========================================================================== */
 
-/* Foco visible y consistente en todo control interactivo */
+/* Foco visible y consistente en todo control interactivo.
+   El contorno hereda el radio propio de cada elemento (8px en inputs/botones),
+   evitando el salto de redondeado que causaba un radio fijo al enfocar. */
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--color-input-focus);
   outline-offset: 2px;
-  border-radius: 6px;
 }
 
 /* Texto auxiliar más discreto */
@@ -450,4 +461,24 @@ body {
   45% { transform: translateX(-2px) rotate(-0.5deg); }
   60% { transform: translateX(2px) rotate(0.5deg); }
   75% { transform: translateX(-1px); }
+}
+
+/* ==========================================================================
+   Accesibilidad — respeta la preferencia del sistema de reducir movimiento
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
 }

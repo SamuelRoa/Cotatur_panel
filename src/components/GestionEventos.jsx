@@ -4,6 +4,7 @@ import { destinosService } from '../services/destinos'
 import { geoService } from '../services/geo'
 import { useFeedback } from './feedbackContext.js'
 import { generarReportePdf, traerTodo, usuarioActual } from '../lib/reportes.js'
+import { getApiError } from '../lib/errors'
 import BtnReporte from './BtnReporte.jsx'
 
 const eventTypes = ['Cultural', 'Feria', 'Gastronómico', 'Deportivo', 'Religioso', 'Musical']
@@ -73,7 +74,7 @@ export default function GestionEventos({ regionId = null, regionName = 'Visión 
       })
       toast.success('El reporte de eventos se generó y descargó correctamente.', { title: 'Reporte listo' })
     } catch (err) {
-      toast.error('No se pudo generar el reporte PDF. Detalle técnico: ' + (err.message || 'desconocido'), {
+      toast.error(getApiError(err, 'No se pudo generar el reporte PDF. Intenta de nuevo.'), {
         title: 'Descarga fallida',
       })
     } finally {
@@ -207,7 +208,7 @@ export default function GestionEventos({ regionId = null, regionName = 'Visión 
       setEditing(null)
       setGeoError('')
     } catch (err) {
-      const message = err.message || 'No se pudo guardar el evento. Intenta de nuevo.'
+      const message = getApiError(err, 'No se pudo guardar el evento. Intenta de nuevo.')
       setGeoError(message)
       toast.error(message)
     }
@@ -227,7 +228,7 @@ export default function GestionEventos({ regionId = null, regionName = 'Visión 
       setEvents(prev => prev.filter(ev => ev.id !== evento.id))
       toast.success(`El evento «${evento.title}» fue enviado a la papelera.`, { title: 'Evento eliminado' })
     } catch (err) {
-      toast.error('No se pudo eliminar el evento: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo eliminar el evento. Intenta de nuevo.'))
     }
   }
 
@@ -246,7 +247,7 @@ export default function GestionEventos({ regionId = null, regionName = 'Visión 
   const getRegionName = (rId) => regions.find(r => r.REGI_COD === rId)?.REGI_NOM || ''
 
   if (loading) {
-    return <div className="module-container"><p className="module-subtitle">Cargando eventos...</p></div>
+    return <div className="module-container"><div className="module-empty">Cargando eventos…</div></div>
   }
 
   return (
@@ -278,7 +279,16 @@ export default function GestionEventos({ regionId = null, regionName = 'Visión 
 
       <div className="event-cards-list">
         {monthEvents.length === 0 ? (
-          <div className="module-subtitle" style={{ textAlign: 'center', padding: '40px 0' }}>No hay eventos programados para este mes.</div>
+          <div className="module-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="40" height="40" aria-hidden="true" style={{ opacity: 0.35, marginBottom: 8 }}>
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <p style={{ margin: 0, fontWeight: 600 }}>No hay eventos programados</p>
+            <p style={{ margin: '4px 0 0', fontSize: 13 }}>Crea uno nuevo o cambia el período consultado.</p>
+          </div>
         ) : (
           monthEvents.map(ev => (
             <div key={ev.id} className="card-modern card-event" onClick={() => setDetail(ev)}>

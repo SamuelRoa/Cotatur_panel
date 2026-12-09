@@ -3,6 +3,7 @@ import { consultasService } from '../services/consultas'
 import { opinionesService } from '../services/opiniones'
 import { IconStar } from './Icons.jsx'
 import { useFeedback } from './feedbackContext.js'
+import { getApiError } from '../lib/errors'
 
 export default function CentroSoporte({ regionId = null, regionName = 'Visión Nacional' }) {
   const { toast } = useFeedback()
@@ -68,7 +69,7 @@ export default function CentroSoporte({ regionId = null, regionName = 'Visión N
       setSelectedTicket(null)
       loadData()
     } catch (err) {
-      toast.error('No se pudo enviar la respuesta: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo enviar la respuesta. Intenta de nuevo.'))
     }
   }
 
@@ -95,7 +96,17 @@ export default function CentroSoporte({ regionId = null, regionName = 'Visión N
   const pendingCount = uiTickets.filter(t => t.status === 'pendiente').length
 
   if (loading) {
-    return <div className="module-container"><p className="module-subtitle">Cargando soporte...</p></div>
+    return (
+      <div className="module-container">
+        <div className="module-header">
+          <div>
+            <h3 className="module-title">Centro de Soporte</h3>
+            <p className="module-subtitle">Consultas de usuarios y monitoreo de opiniones - Contexto: {regionName}.</p>
+          </div>
+        </div>
+        <div className="module-empty">Cargando consultas y opiniones…</div>
+      </div>
+    )
   }
 
   return (
@@ -119,7 +130,16 @@ export default function CentroSoporte({ regionId = null, regionName = 'Visión N
       {activeTab === 'tickets' ? (
         <div className="tickets-list">
           {uiTickets.length === 0 ? (
-            <div className="module-subtitle" style={{ textAlign: 'center', padding: '40px 0' }}>No hay consultas registradas.</div>
+            <div className="module-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="40" height="40" aria-hidden="true" style={{ opacity: 0.35, marginBottom: 8 }}>
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                <polyline points="22,6 12,13 2,6" />
+              </svg>
+              <p style={{ margin: 0, fontWeight: 600 }}>No hay consultas registradas</p>
+              <p style={{ margin: '4px 0 0', fontSize: 13 }}>
+                Cuando un ciudadano escriba desde el formulario de contacto, su consulta aparecerá aquí.
+              </p>
+            </div>
           ) : (
               uiTickets.map(t => (
               <div key={t.id} className={`ticket-card ${t.status === 'pendiente' ? 'ticket-pending' : ''}`}>
@@ -170,7 +190,15 @@ export default function CentroSoporte({ regionId = null, regionName = 'Visión N
           </div>
 
           {uiRatings.length === 0 ? (
-            <div className="module-subtitle" style={{ textAlign: 'center', padding: '40px 0' }}>No hay calificaciones registradas.</div>
+            <div className="module-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="40" height="40" aria-hidden="true" style={{ opacity: 0.35, marginBottom: 8 }}>
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              <p style={{ margin: 0, fontWeight: 600 }}>No hay calificaciones registradas</p>
+              <p style={{ margin: '4px 0 0', fontSize: 13 }}>
+                Las opiniones que dejen los turistas sobre destinos aparecerán aquí.
+              </p>
+            </div>
           ) : (
             <div className="ratings-list">
               {uiRatings.map(r => (

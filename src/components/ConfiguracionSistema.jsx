@@ -3,6 +3,16 @@ import { usuariosService } from '../services/usuarios'
 import { geoService } from '../services/geo'
 import { RoleIcon } from './Icons.jsx'
 import { useFeedback } from './feedbackContext.js'
+import { getApiError } from '../lib/errors'
+
+/** Normaliza texto para comparar sin acentos ni mayúsculas. */
+const norm = (v) =>
+  String(v ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
 
 export default function ConfiguracionSistema({ regionId = null, regionName = 'Visión Nacional', currentUser = null }) {
   const { toast } = useFeedback()
@@ -23,6 +33,9 @@ export default function ConfiguracionSistema({ regionId = null, regionName = 'Vi
   const [userPage, setUserPage] = useState(1)
   const [userTotalPages, setUserTotalPages] = useState(1)
   const [userTotalItems, setUserTotalItems] = useState(0)
+  // Catálogo geográfico: búsqueda y estados expandidos.
+  const [catalogQuery, setCatalogQuery] = useState('')
+  const [expandedEstados, setExpandedEstados] = useState({})
 
   useEffect(() => {
     setLoading(true)
@@ -119,7 +132,7 @@ export default function ConfiguracionSistema({ regionId = null, regionName = 'Vi
       setShowUserForm(false)
       setEditingUser(null)
     } catch (err) {
-      const message = err.message || 'No se pudo guardar el usuario. Intente de nuevo.'
+      const message = getApiError(err, 'No se pudo guardar el usuario. Intenta de nuevo.')
       setUserFormError(message)
       toast.error(message)
     }
@@ -138,19 +151,56 @@ export default function ConfiguracionSistema({ regionId = null, regionName = 'Vi
         { title: u.active ? 'Usuario desactivado' : 'Usuario activado' },
       )
     } catch (err) {
-      toast.error('No se pudo cambiar el estado del usuario: ' + (err.message || 'error desconocido'))
+      toast.error(getApiError(err, 'No se pudo cambiar el estado del usuario. Intenta de nuevo.'))
     }
   }
 
+  // El backend devuelve el estado anidado (TM_ESTADO.ESTA_NOM). Antes se leía
+  // m.ESTA_NOM, que no existe: todos los municipios caían en un único grupo
+  // "General" y la vista salía como una columna interminable de etiquetas.
   const groupedMunicipios = {}
   for (const m of municipios) {
-    const estado = m.ESTA_NOM || m.estado || 'General'
+    const estado = m.TM_ESTADO?.ESTA_NOM || m.ESTA_NOM || m.estado || 'Sin estado asignado'
     if (!groupedMunicipios[estado]) groupedMunicipios[estado] = []
     groupedMunicipios[estado].push(m)
   }
 
+  const catalogoEstados = Object.keys(groupedMunicipios)
+    .sort((a, b) => a.localeCompare(b, 'es'))
+    .map((nombre) => ({
+      nombre,
+      municipios: groupedMunicipios[nombre].slice().sort((a, b) =>
+        String(a.MUNI_NOM || a.name || '').localeCompare(String(b.MUNI_NOM || b.name || ''), 'es'),
+      ),
+    }))
+
+  // Filtrado por municipio o por estado, sin acentos ni mayúsculas.
+  const queryCatalogo = norm(catalogQuery)
+  const catalogoVisible = queryCatalogo
+    ? catalogoEstados
+        .map((g) => {
+          // Si el nombre del estado coincide, se muestran todos sus municipios.
+          if (norm(g.nombre).includes(queryCatalogo)) return g
+          const mun = g.municipios.filter((m) =>
+            norm(m.MUNI_NOM || m.name).includes(queryCatalogo),
+          )
+          return mun.length > 0 ? { ...g, municipios: mun } : null
+        })
+        .filter(Boolean)
+    : catalogoEstados
+
   if (loading) {
-    return <div className="module-container"><p className="module-subtitle">Cargando configuración...</p></div>
+    return (
+      <div className="module-container">
+        <div className="module-header">
+          <div>
+            <h3 className="module-title">Configuración del Sistema</h3>
+            <p className="module-subtitle">Administración de usuarios y catálogos - Contexto: {regionName}.</p>
+          </div>
+        </div>
+        <div className="module-empty">Cargando usuarios, roles y catálogos…</div>
+      </div>
+    )
   }
 
   return (
@@ -242,7 +292,12 @@ export default function ConfiguracionSistema({ regionId = null, regionName = 'Vi
           <p>Roles y permisos del sistema</p>
           <div className="roles-grid">
             {roles.length === 0 ? (
-              <p className="module-subtitle">No hay roles configurados.</p>
+              <div className="module-empty">
+                <p style={{ margin: 0, fontWeight: 600 }}>No hay roles configurados</p>
+                <p style={{ margin: '4px 0 0', fontSize: 13 }}>
+                  Los roles del sistema se cargan desde la base de datos.
+                </p>
+              </div>
             ) : (
               roles.map(r => (
                 <div key={r.ROLE_COD || r.id} className="role-card">
@@ -260,21 +315,84 @@ export default function ConfiguracionSistema({ regionId = null, regionName = 'Vi
 
       {activeConfigTab === 'catalogos' && (
         <div className="config-section">
-          <p>Catálogo de municipios - Contexto: {regionName}</p>
-          {Object.keys(groupedMunicipios).length === 0 ? (
-            <div className="module-subtitle" style={{ textAlign: 'center', padding: '40px 0' }}>No hay catálogos geográficos disponibles.</div>
+          <div className="config-section-header catalog-header">
+            <p>
+              Catálogo geográfico · <strong>{municipios.length}</strong> municipios en{' '}
+              <strong>{catalogoEstados.length}</strong> estados
+            </p>
+            <div className="catalog-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="search"
+                className="catalog-search-input"
+                placeholder="Buscar municipio o estado…"
+                aria-label="Buscar municipio o estado"
+                value={catalogQuery}
+                onChange={(e) => setCatalogQuery(e.target.value)}
+              />
+              {catalogQuery && (
+                <button type="button" className="catalog-search-clear" onClick={() => setCatalogQuery('')} aria-label="Limpiar búsqueda">
+                  &times;
+                </button>
+              )}
+            </div>
+          </div>
+
+          {catalogoVisible.length === 0 ? (
+            <div className="catalog-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="40" height="40" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <p>
+                {queryCatalogo
+                  ? `No hay municipios que coincidan con «${catalogQuery}».`
+                  : 'El catálogo geográfico no tiene municipios cargados.'}
+              </p>
+              {queryCatalogo && (
+                <button type="button" className="btn-module-secondary btn-sm" onClick={() => setCatalogQuery('')}>
+                  Limpiar búsqueda
+                </button>
+              )}
+            </div>
           ) : (
             <div className="municipios-list">
-              {Object.entries(groupedMunicipios).map(([estado, muns]) => (
-                <div key={estado} className="municipio-card">
-                  <h4 className="municipio-name">{estado}</h4>
-                  <div className="parroquias-list">
-                    {muns.map(m => (
-                      <span key={m.MUNI_COD || m.id} className="parroquia-tag">{m.MUNI_NOM || m.name}</span>
-                    ))}
+              {catalogoVisible.map((grupo) => {
+                const abierto = Boolean(expandedEstados[grupo.nombre])
+                const recortar = !abierto && grupo.municipios.length > 14
+                const visibles = recortar ? grupo.municipios.slice(0, 14) : grupo.municipios
+                return (
+                  <div key={grupo.nombre} className="municipio-card">
+                    <div className="municipio-card-head">
+                      <h4 className="municipio-name">{grupo.nombre}</h4>
+                      <span className="municipio-count">{grupo.municipios.length}</span>
+                    </div>
+                    <div className="parroquias-list">
+                      {visibles.map((m) => (
+                        <span key={m.MUNI_COD || m.id} className="parroquia-tag">
+                          {m.MUNI_NOM || m.name}
+                        </span>
+                      ))}
+                    </div>
+                    {grupo.municipios.length > 14 && (
+                      <button
+                        type="button"
+                        className="municipio-toggle"
+                        onClick={() =>
+                          setExpandedEstados((prev) => ({ ...prev, [grupo.nombre]: !abierto }))
+                        }
+                      >
+                        {abierto
+                          ? 'Ver menos'
+                          : `Ver los ${grupo.municipios.length - 14} restantes`}
+                      </button>
+                    )}
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>
